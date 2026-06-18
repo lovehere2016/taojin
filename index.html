@@ -47,10 +47,10 @@
   <div class="sub">8×8盘藏一个 2×2 金矿（49个等概率位置）。关键机制：<b style="color:#ffd97a">翻中任一格 → 露出的金块朝向就能看出完整 2×2 在哪，直接补翻剩 3 格</b>。稳健方案期望 ≈ <b>9.98 锤/盘</b>（平台偏边角时更省）。</div>
 
   <h2>① 稳健撒网点（速查·防平台做手脚）</h2>
-  <div class="sub"><b>第一步</b>：先翻 <b>9 个圆点（●，铺在偏边角处）</b>——<b style="color:#ffd97a">任意顺序、随便点</b>。<b>第二步</b>：9 点翻完没中，再按 <b>编号 1→7</b> 翻。<b>翻中即停，看金块朝向锁定整块矿，补翻剩 3 格。</b></div>
+  <div class="sub">按三档优先级翻：<b>① 先翻 9 个圆点（●，任意顺序）</b> → <b>② 没中再按编号 1→6 翻</b> → <b>③ 最后翻 7 号（低效格）</b>。<b>翻中即停，看金块朝向锁定整块矿，补翻剩 3 格。</b></div>
   <div class="grid" id="heat"></div>
   <div class="key">
-    <b>为什么用这套"稳健方案"：</b>它把覆盖边角的点排在前段。<b>若平台均匀</b>，期望 9.98 锤，只比纯数学最优(9.96)差 0.02，几乎无差；<b>若平台故意偏边角</b>，它反而更省（中偏时约 9.75，比"中心优先"的 10.2 明显好）。<b>不管平台老不老实，它都接近最优、从不大亏</b>——这是对抗不确定性的最稳选择。前 9 个圆点可任意乱序（验证 2000 次期望不变）。
+    <b>三档优先级（期望 ≈ 9.98 锤）：</b><b>①档 9 个圆点</b>各覆盖 4 个金矿、价值相同，可任意乱点（验证乱序期望不变）。<b>②档 1→6 号</b>也各覆盖 4 个，按序翻。<b>③档 7 号</b>（第 3 行第 1 列）只覆盖 2 个金矿、价值最低，必须留最后——前面都没中，金矿必在它附近。这套点位把边角铺在前段，<b>平台均匀时 9.98 锤、偏边角时反而更省，不管平台老不老实都接近最优、从不大亏</b>。
   </div>
 
   <h2>② 实战提示器</h2>
@@ -59,8 +59,8 @@
   <div class="grid" id="play"></div>
   <div class="legend">
     <span><i class="dot" style="background:#3a6ea5;border-color:#ffd97a"></i>该翻（蓝·闪）</span>
-    <span><i class="dot" style="background:#6a5526"></i>中心点●(任意点)</span>
-    <span><i class="dot" style="background:#5a4a30"></i>外圈点(有序)</span>
+    <span><i class="dot" style="background:#6a5526"></i>①档圆点●(任意点)</span>
+    <span><i class="dot" style="background:#5a4a30"></i>②③档(按编号)</span>
     <span><i class="dot" style="background:#2e8b57"></i>命中</span>
     <span><i class="dot" style="background:#7a3030"></i>空</span>
     <span><i class="dot" style="background:#c8941e;border-color:#fff"></i>金矿待收尾</span>
@@ -87,13 +87,16 @@ function cells(m){const[i,j]=m;return[[i,j],[i,j+1],[i+1,j],[i+1,j+1]];}
 function inMine(m,r,c){return cells(m).some(p=>p[0]===r&&p[1]===c);}
 
 // 稳健方案(群友策略,验证):边角点铺前段,对"平台是否偏边角"免疫。
-// 均匀分布期望9.98(≈最优);平台偏边角时反而更省 -> 两头通吃,从不大亏。
-// 红9点(前翻,偏边角)可任意乱序;绿5、黄2必须按序。0索引坐标。
-const CORE=[[1,1],[1,4],[1,6],[4,1],[4,4],[4,6],[6,1],[6,4],[6,6]];   // 红9·任意顺序(铺边角)
-const EDGE=[[1,2],[3,2],[3,4],[3,6],[6,2],[2,0],[5,3]];               // 绿5+黄2·有序
+// 三档优先级:第①档红9点(铺边角,任意乱点) -> 第②档6满效点(按序) -> 第③档低效点(最后)。
+// 期望9.98锤(≈最优),平台偏边角时更省。0索引坐标。
+const CORE=[[1,1],[1,4],[1,6],[4,1],[4,4],[4,6],[6,1],[6,4],[6,6]];  // ①红9·铺边角·任意乱点
+const MID=[[1,2],[3,2],[3,4],[3,6],[6,2],[5,3]];                     // ②6满效·按编号1-6
+const LOW=[[2,0]];                                                   // ③低效点(第3行第1列)·最后
+const EDGE=MID.concat(LOW);                                          // 后段7点(有序提示)
 const NET=CORE.concat(EDGE);
-const coreSet=new Set(CORE.map(p=>p[0]*N+p[1]));
-const edgeIndex={};EDGE.forEach((p,i)=>edgeIndex[p[0]*N+p[1]]=i+1);   // 后7编号1-7
+const coreSet=new Set(CORE.map(p=>p[0]*N+p[1]));                     // ①档9个任意点
+const edgeIndex={};EDGE.forEach((p,i)=>edgeIndex[p[0]*N+p[1]]=i+1);  // ②③档编号1-7
+const lowKey=LOW[0][0]*N+LOW[0][1];                                  // 低效点标识
 
 // ---------- 速查图:画出16个编号撒网点 ----------
 const heat=document.getElementById('heat');
@@ -101,8 +104,8 @@ const heatCells=[];
 for(let r=0;r<N;r++){heatCells[r]=[];for(let c=0;c<N;c++){
   const d=document.createElement('div');d.className='cell';
   const i=r*N+c;
-  if(coreSet.has(i)){d.classList.add('core');d.textContent='●';}       // 中心9点:同色圆点,任意顺序
-  else if(edgeIndex[i]){d.classList.add('net');d.textContent=edgeIndex[i];} // 外圈:编号,有序
+  if(coreSet.has(i)){d.classList.add('core');d.textContent='●';}       // ①档9点:任意点
+  else if(edgeIndex[i]){d.classList.add('net');d.textContent=edgeIndex[i];} // ②③档:编号有序
   heat.appendChild(d);heatCells[r][c]=d;
 }}
 
@@ -195,14 +198,16 @@ function render(){
   // === 撒网阶段 ===
   const cl=coreLeft();
   if(cl.length>0){
-    // 中心9点未翻完:全部高亮为"任意点其一"
+    // ①档9点未翻完:全部高亮,任意翻一个
     cl.forEach(p=>cellsEl[p[0]][p[1]].classList.add('suggest'));
-    st.innerHTML=`撒网·第一步：<span class="big">${cl.length} 个中心点（蓝色闪烁）任意翻一个</span>，顺序随便。<b>翻中就停</b>，看金块朝向锁矿。`;
+    st.innerHTML=`第①档：<span class="big">${cl.length} 个圆点（蓝色闪烁）任意翻一个</span>，顺序随便。<b>翻中就停</b>，看金块朝向锁矿。`;
   }else{
-    // 中心翻完仍没中,转外圈,逐个有序提示
+    // ①档翻完仍没中,按②③档编号逐个提示
     const s=edgeNext();
-    if(s){cellsEl[s[0]][s[1]].classList.add('suggest');cellsEl[s[0]][s[1]].textContent=edgeIndex[s[0]*N+s[1]];
-      st.innerHTML=`中心已翻完没中 → 撒网·第二步：照 <span class="big">外圈蓝格（${edgeIndex[s[0]*N+s[1]]}号 → ${s[0]+1},${s[1]+1}）</span>翻。`;
+    if(s){const num=edgeIndex[s[0]*N+s[1]];const isLow=(s[0]*N+s[1])===lowKey;
+      cellsEl[s[0]][s[1]].classList.add('suggest');cellsEl[s[0]][s[1]].textContent=num;
+      st.innerHTML=`①档没中 → 照 <span class="big">${num}号格（第${s[0]+1}行第${s[1]+1}列）</span>翻。`+
+        (isLow?`<br><span style="color:#ffd97a">这是最后一格(低效点)，金矿必在此。</span>`:'');
     }else{
       st.innerHTML=`<span style="color:#ff8">16点已翻完仍未命中？请检查反馈或点“新的一盘”。</span>`;
     }
@@ -224,8 +229,8 @@ function updateMode(){
     '🎮 自动模式：工具已随机藏好金矿，照蓝格挖即可':
     '✍️ 手动模式：你在游戏里翻，回来左键=命中 / 右键=空';
   document.getElementById('howto').innerHTML=autoMode?
-    '先翻 <b>蓝色闪烁的中心点</b>（任意一个，顺序随便）。<b>一旦命中</b>，工具据金块朝向直接锁定整块矿，照橙格补翻收尾。中心翻完没中再翻外圈。':
-    '先翻 <b>蓝色闪烁的中心点</b>（任意顺序）；翻开后点本表对应格：<b>左键=命中</b>、<b>右键=空</b>（手机长按=空）。命中后照橙格补翻；中心翻完没中再翻外圈。';
+    '先翻 <b>①档蓝色圆点</b>（任意一个，顺序随便）。<b>一旦命中</b>，工具据金块朝向直接锁定整块矿，照橙格补翻收尾。①档没中再按 ②→③ 档编号翻。':
+    '先翻 <b>①档蓝色圆点</b>（任意顺序）；翻开后点本表对应格：<b>左键=命中</b>、<b>右键=空</b>（手机长按=空）。命中后照橙格补翻；①档没中再按 ②→③ 档编号翻。';
 }
 updateMode();reset();
 
