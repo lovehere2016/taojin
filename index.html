@@ -20,9 +20,9 @@
   .cell{background:var(--panel);border-radius:4px;display:flex;align-items:center;justify-content:center;
     font-size:14px;font-weight:600;cursor:pointer;user-select:none;position:relative;transition:.12s;border:2px solid transparent;}
   .cell:hover{filter:brightness(1.25);}
-  .cell.net{background:var(--net);color:var(--gold2);}        /* 外圈撒网点(未翻):暗金,带序号 */
-  .cell.core{background:#6a5526;color:var(--gold2);font-size:16px;}  /* 中心9点:同色圆点,任意顺序 */
-  .cell.hit{background:var(--hit);color:#fff;}                /* 命中:绿 */
+  .cell.net{background:var(--net);color:var(--gold2);}        /* 撒网点(未翻):暗金,带编号/圆点 */
+  .cell.core{background:#6a5526;color:var(--gold2);font-size:16px;}  /* A档圆点 */
+  .cell.hit{background:var(--hit);color:#fff;}               /* 命中:绿 */
   .cell.miss{background:var(--miss);color:#fff;}             /* 未命中:红 */
   .cell.suggest{background:var(--suggest);color:#fff;border-color:var(--gold2);animation:pulse 1s infinite;} /* 下一锤:蓝+金边闪 */
   .cell.mine{background:var(--mine);color:#241a0e;border-color:#fff;}  /* 金矿待收尾:橙底白边 */
@@ -44,13 +44,13 @@
 <body>
 <div class="wrap">
   <h1>🪙 玛法端午淘金 · 找矿助手</h1>
-  <div class="sub">8×8盘藏一个 2×2 金矿（49个等概率位置）。关键机制：<b style="color:#ffd97a">翻中任一格 → 露出的金块朝向就能看出完整 2×2 在哪，直接补翻剩 3 格</b>。稳健方案期望 ≈ <b>9.98 锤/盘</b>（平台偏边角时更省）。</div>
+  <div class="sub">8×8盘藏一个 2×2 金矿（49个等概率位置）。关键机制：<b style="color:#ffd97a">翻中任一格 → 露出的金块朝向就能看出完整 2×2 在哪，直接补翻剩 3 格</b>。最优方案期望 ≈ <b>9.88 锤/盘</b>。</div>
 
-  <h2>① 稳健撒网点（速查·防平台做手脚）</h2>
-  <div class="sub">按三档优先级翻：<b>① 先翻 9 个圆点（●，任意顺序）</b> → <b>② 没中再按编号 1→6 翻</b> → <b>③ 最后翻 7 号（低效格）</b>。<b>翻中即停，看金块朝向锁定整块矿，补翻剩 3 格。</b></div>
+  <h2>① 最优撒网点（速查·三档）</h2>
+  <div class="sub">按三档优先级翻：<b>① 9 个圆点（●，任意顺序）</b> → <b>② 1→3 号</b> → <b>③ 4→7 号</b>。同档内顺序随便。<b>翻中即停，看金块朝向锁定整块矿，补翻剩 3 格。</b></div>
   <div class="grid" id="heat"></div>
   <div class="key">
-    <b>三档优先级（期望 ≈ 9.98 锤）：</b><b>①档 9 个圆点</b>各覆盖 4 个金矿、价值相同，可任意乱点（验证乱序期望不变）。<b>②档 1→6 号</b>也各覆盖 4 个，按序翻。<b>③档 7 号</b>（第 3 行第 1 列）只覆盖 2 个金矿、价值最低，必须留最后——前面都没中，金矿必在它附近。这套点位把边角铺在前段，<b>平台均匀时 9.98 锤、偏边角时反而更省，不管平台老不老实都接近最优、从不大亏</b>。
+    <b>三档最优方案（期望 9.88 锤，经搜索+邻域验证）：</b>关键在<b>“重叠覆盖”</b>——①档 9 个圆点先各覆盖 4 个新矿位；②档 1–3 号每个再覆盖 3 个新矿位（与前段有重叠，让边角矿更早被碰到）；③档 4–7 号各覆盖 1 个收尾。三档<b>各自内部都可任意乱序</b>（验证期望不变）。平均第 <b>6.9 锤左右</b>命中，加补翻 3 格 ≈ <b>9.88 锤</b>。
   </div>
 
   <h2>② 实战提示器</h2>
@@ -70,11 +70,10 @@
   <button class="alt" onclick="toggleMode()" id="modeBtn">切换到手动模式</button>
   <div class="tip">已翻 <b><span id="hammers">0</span></b> 锤。</div>
 
-  <h2>③ 平台是否偏边角？（实测验证）</h2>
-  <div class="sub">每挖完一盘，在下面 7×7 网格里点 <b>金矿 2×2 的左上角格</b> 记录一次。攒够 <b>20 盘以上</b>，工具自动用卡方检验判断平台有没有故意把金矿往边角放。</div>
-  <div class="grid" id="rec" style="grid-template-columns:repeat(7,1fr);"></div>
-  <div class="sub" style="margin-top:6px;">↑ 点金矿左上角所在格（中心偏暗、边角偏亮，仅作位置参考）</div>
-  <div class="panel" id="recStatus"></div>
+  <h2>③ 每盘锤数记录</h2>
+  <div class="sub">每挖完一盘（金矿4格全开），工具自动记下本盘锤数。底部显示平均值。也可手动补录：<input id="recInput" type="number" min="1" placeholder="锤数" style="width:70px;padding:4px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--txt);"> <button class="alt" onclick="addManual()">+ 添加</button></div>
+  <div class="panel" id="recList" style="min-height:40px;font-size:12px;"></div>
+  <div class="panel" id="recStat" style="font-size:14px;"></div>
   <button class="alt" onclick="undoRec()">↩ 撤销上一条</button>
   <button class="alt" onclick="clearRec()">🗑 清空记录</button>
 </div>
@@ -86,28 +85,23 @@ for(let i=0;i<N-1;i++)for(let j=0;j<N-1;j++)MINES.push([i,j]);
 function cells(m){const[i,j]=m;return[[i,j],[i,j+1],[i+1,j],[i+1,j+1]];}
 function inMine(m,r,c){return cells(m).some(p=>p[0]===r&&p[1]===c);}
 
-// 稳健方案(群友策略,验证):边角点铺前段,对"平台是否偏边角"免疫。
-// 三档优先级:第①档红9点(铺边角,任意乱点) -> 第②档6满效点(按序) -> 第③档低效点(最后)。
-// 期望9.98锤(≈最优),平台偏边角时更省。0索引坐标。
-const CORE=[[1,1],[1,4],[1,6],[4,1],[4,4],[4,6],[6,1],[6,4],[6,6]];  // ①红9·铺边角·任意乱点
-const MID=[[1,2],[3,2],[3,4],[3,6],[6,2],[5,3]];                     // ②6满效·按编号1-6
-const LOW=[[2,0]];                                                   // ③低效点(第3行第1列)·最后
-const EDGE=MID.concat(LOW);                                          // 后段7点(有序提示)
+// ===== codex 最优方案(期望9.88),三档,各档内可乱序 =====
+// ①档A:9点(各新增覆盖4) ②档B:3点(各新增3) ③档C:4点(各新增1)  0索引
+const CORE=[[1,1],[1,3],[1,5],[3,1],[3,3],[4,6],[5,1],[6,4],[6,6]]; // ①任意乱序
+const EDGE=[[2,6],[4,4],[6,2],[0,6],[2,4],[4,2],[6,0]];             // ②1-3 + ③4-7,按编号
 const NET=CORE.concat(EDGE);
-const coreSet=new Set(CORE.map(p=>p[0]*N+p[1]));                     // ①档9个任意点
-const edgeIndex={};EDGE.forEach((p,i)=>edgeIndex[p[0]*N+p[1]]=i+1);  // ②③档编号1-7
-const lowKey=LOW[0][0]*N+LOW[0][1];                                  // 低效点标识
+const coreSet=new Set(CORE.map(p=>p[0]*N+p[1]));
+const edgeIndex={};EDGE.forEach((p,i)=>edgeIndex[p[0]*N+p[1]]=i+1);
 
-// ---------- 速查图:画出16个编号撒网点 ----------
+// ---------- 速查图 ----------
 const heat=document.getElementById('heat');
-const heatCells=[];
-for(let r=0;r<N;r++){heatCells[r]=[];for(let c=0;c<N;c++){
+for(let r=0;r<N;r++)for(let c=0;c<N;c++){
   const d=document.createElement('div');d.className='cell';
   const i=r*N+c;
-  if(coreSet.has(i)){d.classList.add('core');d.textContent='●';}       // ①档9点:任意点
-  else if(edgeIndex[i]){d.classList.add('net');d.textContent=edgeIndex[i];} // ②③档:编号有序
-  heat.appendChild(d);heatCells[r][c]=d;
-}}
+  if(coreSet.has(i)){d.classList.add('core');d.textContent='●';}
+  else if(edgeIndex[i]){d.classList.add('net');d.textContent=edgeIndex[i];}
+  heat.appendChild(d);
+}
 
 // ---------- 实战提示器 ----------
 let opened,hammers,locked,trueMine,autoMode=true,foundMine;
@@ -129,15 +123,12 @@ function buildPlay(){
   }}
 }
 
-// 收尾阶段:返回金矿待翻格
 function remMineCell(){
   if(!foundMine)return null;
   for(const p of cells(foundMine)) if(!opened.has(p[0]*N+p[1])) return p;
   return null;
 }
-// 中心9点里还有没翻的吗?
 function coreLeft(){return CORE.filter(p=>!opened.has(p[0]*N+p[1]));}
-// 外圈下一个未翻点(有序)
 function edgeNext(){
   for(const p of EDGE) if(!opened.has(p[0]*N+p[1])) return p;
   return null;
@@ -148,27 +139,23 @@ function mark(r,c,hit){if(!locked&&!opened.has(r*N+c))applyOpen(r,c,hit);}
 
 function applyOpen(r,c,hit){
   const idx=r*N+c;opened.add(idx);hammers++;
-  cellsEl[r][c].classList.remove('suggest','net');
+  cellsEl[r][c].classList.remove('suggest','net','core');
   cellsEl[r][c].classList.add(hit?'hit':'miss');
   cellsEl[r][c].textContent=hit?'⛏':'✕';
   if(hit&&!foundMine){
-    // 命中! 自动模式:用真矿;手动模式:据已知信息推断含此格的金矿
     if(autoMode){foundMine=trueMine;}
     else{
       const cands=MINES.filter(m=>inMine(m,r,c)&&cells(m).every(p=>{
         const i=p[0]*N+p[1];return !(opened.has(i)&&!(cellsEl[p[0]][p[1]].classList.contains('hit')));
       }));
-      foundMine=cands.length===1?cands[0]:null; // 手动:若朝向已唯一则锁定
-      if(!foundMine)foundMine=cands[0]||null;
+      foundMine=cands.length===1?cands[0]:(cands[0]||null);
     }
   }
   render();
 }
 
 function render(){
-  // 清掉所有动态状态类
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)cellsEl[r][c].classList.remove('suggest','mine','core','net');
-  // 重画未翻撒网点底色(未命中阶段)
   if(!foundMine){
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){
       const i=r*N+c;const el=cellsEl[r][c];
@@ -180,13 +167,14 @@ function render(){
   document.getElementById('hammers').textContent=hammers;
   const st=document.getElementById('status');
 
-  // === 命中后:收尾阶段 ===
+  // 命中后:收尾
   if(foundMine){
     const rem=cells(foundMine).filter(p=>!opened.has(p[0]*N+p[1]));
     rem.forEach(p=>cellsEl[p[0]][p[1]].classList.add('mine'));
     if(rem.length===0){
+      if(!locked)logRound(hammers); // 本盘完成,自动记锤数(防重复)
       locked=true;
-      st.innerHTML=`<span class="big">🎉 本盘完成！</span> 金矿 2×2 左上角 (${foundMine[0]+1},${foundMine[1]+1})。共 <b>${hammers}</b> 锤。`;
+      st.innerHTML=`<span class="big">🎉 本盘完成！</span> 金矿 2×2 左上角 (${foundMine[0]+1},${foundMine[1]+1})。共 <b>${hammers}</b> 锤。已记入下方记录。`;
     }else{
       const s=remMineCell();if(s)cellsEl[s[0]][s[1]].classList.add('suggest');
       st.innerHTML=`<span class="big">✅ 命中！金矿已定位</span>（左上角 ${foundMine[0]+1},${foundMine[1]+1}）。`+
@@ -195,19 +183,17 @@ function render(){
     return;
   }
 
-  // === 撒网阶段 ===
+  // 撒网阶段
   const cl=coreLeft();
   if(cl.length>0){
-    // ①档9点未翻完:全部高亮,任意翻一个
     cl.forEach(p=>cellsEl[p[0]][p[1]].classList.add('suggest'));
     st.innerHTML=`第①档：<span class="big">${cl.length} 个圆点（蓝色闪烁）任意翻一个</span>，顺序随便。<b>翻中就停</b>，看金块朝向锁矿。`;
   }else{
-    // ①档翻完仍没中,按②③档编号逐个提示
     const s=edgeNext();
-    if(s){const num=edgeIndex[s[0]*N+s[1]];const isLow=(s[0]*N+s[1])===lowKey;
+    if(s){const num=edgeIndex[s[0]*N+s[1]];
       cellsEl[s[0]][s[1]].classList.add('suggest');cellsEl[s[0]][s[1]].textContent=num;
-      st.innerHTML=`①档没中 → 照 <span class="big">${num}号格（第${s[0]+1}行第${s[1]+1}列）</span>翻。`+
-        (isLow?`<br><span style="color:#ffd97a">这是最后一格(低效点)，金矿必在此。</span>`:'');
+      const tier=num<=3?'②档':'③档';
+      st.innerHTML=`①档没中 → 照 <span class="big">${num}号格（${tier}，第${s[0]+1}行第${s[1]+1}列）</span>翻。`;
     }else{
       st.innerHTML=`<span style="color:#ff8">16点已翻完仍未命中？请检查反馈或点“新的一盘”。</span>`;
     }
@@ -234,77 +220,38 @@ function updateMode(){
 }
 updateMode();reset();
 
-// ========== ③ 实测记录器 + 卡方检验 ==========
-// 金矿左上角(i,j) i,j∈0..6,按离中心(3,3)的切比雪夫距离分三档:
-//   中心区 d<=1 (9个位置), 边区 d==2 (16个位置), 角区 d==3 (24个位置)
-// 注意:位置数本身就不均匀,所以理论概率按"位置个数/49"算
-function ring(i,j){return Math.max(Math.abs(i-3),Math.abs(j-3));}
-const RINGS={0:[],1:[],2:[],3:[]};
-for(let i=0;i<7;i++)for(let j=0;j<7;j++)RINGS[ring(i,j)].push([i,j]);
-// 三档:中心(d0+d1) / 边(d2) / 角(d3)
-const catOf=(i,j)=>{const d=ring(i,j);return d<=1?0:(d===2?1:2);};
-const catCount=[0,0,0]; // 各档位置数
-for(let i=0;i<7;i++)for(let j=0;j<7;j++)catCount[catOf(i,j)]++;
-// 理论概率(均匀假设下) = 该档位置数/49
-const pTheory=catCount.map(x=>x/49);
+// ========== ③ 每盘锤数记录 + 平均值 ==========
+let recData=[];  // 每条=该盘锤数
+try{const s=localStorage.getItem('taojin_hammers');if(s)recData=JSON.parse(s);}catch(e){}
+function saveRec(){try{localStorage.setItem('taojin_hammers',JSON.stringify(recData));}catch(e){}}
 
-let recData=[]; // 每条:{i,j,cat}
-try{const s=localStorage.getItem('taojin_rec');if(s)recData=JSON.parse(s);}catch(e){}
-function saveRec(){try{localStorage.setItem('taojin_rec',JSON.stringify(recData));}catch(e){}}
-
-const recEl=document.getElementById('rec');
-const recCells=[];
-for(let i=0;i<7;i++){recCells[i]=[];for(let j=0;j<7;j++){
-  const d=document.createElement('div');d.className='cell';
-  const cat=catOf(i,j);
-  d.style.background=cat===0?'#2a2018':cat===1?'#4a3a28':'#6a5020'; // 中暗角亮
-  d.style.fontSize='10px';
-  d.onclick=()=>addRec(i,j);
-  recEl.appendChild(d);recCells[i][j]=d;
-}}
-function addRec(i,j){recData.push({i,j,cat:catOf(i,j)});saveRec();renderRec();}
-function undoRec(){recData.pop();saveRec();renderRec();}
-function clearRec(){if(confirm('确定清空所有记录?')){recData=[];saveRec();renderRec();}}
-
-// 卡方检验:观测各档次数 vs 理论期望次数
-function chiSquare(){
-  const n=recData.length;
-  const obs=[0,0,0];recData.forEach(r=>obs[r.cat]++);
-  const exp=pTheory.map(p=>p*n);
-  let chi=0;for(let k=0;k<3;k++)chi+=(obs[k]-exp[k])**2/exp[k];
-  // 自由度2的卡方临界值: 0.05->5.99, 0.01->9.21
-  return {chi,obs,exp,n};
+// 本盘完成时自动调用(由 render 在收尾完成处触发)
+function logRound(h){recData.push(h);saveRec();renderRec();}
+function addManual(){
+  const el=document.getElementById('recInput');
+  const v=parseInt(el.value,10);
+  if(v>0){recData.push(v);saveRec();renderRec();el.value='';}
 }
+function undoRec(){recData.pop();saveRec();renderRec();}
+function clearRec(){if(confirm('确定清空所有锤数记录?')){recData=[];saveRec();renderRec();}}
 
 function renderRec(){
-  // 重画格子上的计数
-  const cnt={};recData.forEach(r=>{const k=r.i*7+r.j;cnt[k]=(cnt[k]||0)+1;});
-  for(let i=0;i<7;i++)for(let j=0;j<7;j++){
-    const c=cnt[i*7+j];recCells[i][j].textContent=c?c:'';
-    recCells[i][j].style.color=c?'#ffd97a':'';
-    recCells[i][j].style.fontWeight=c?'700':'';
-  }
-  const st=document.getElementById('recStatus');
+  const listEl=document.getElementById('recList');
+  const statEl=document.getElementById('recStat');
   const n=recData.length;
-  if(n===0){st.innerHTML='还没有记录。每挖完一盘，点上面网格里金矿左上角的格子记一次。';return;}
-  const{chi,obs,exp}=chiSquare();
-  const names=['中心','边','角'];
-  let rows=names.map((nm,k)=>`${nm}:${obs[k]}盘(实测${(obs[k]/n*100).toFixed(0)}% / 理论${(pTheory[k]*100).toFixed(0)}%)`).join('　');
-  let verdict;
-  if(n<20){
-    verdict=`<span style="color:#ffd97a">已记 ${n} 盘，再攒 ${20-n} 盘才能可靠判断（建议≥20）。</span>`;
-  }else{
-    // 同时看"角区是否超标"方向
-    const cornerExcess=obs[2]/n - pTheory[2];
-    if(chi<5.99){
-      verdict=`<span style="color:#6ee">卡方值 ${chi.toFixed(2)} < 5.99 → <b>看不出偏向，像是均匀随机</b>。建议用「中心优先」最优策略(9.96锤)。</span>`;
-    }else if(cornerExcess>0){
-      verdict=`<span style="color:#ff9">卡方值 ${chi.toFixed(2)} > 5.99 且角区超标 → <b>平台可能真偏向边角！</b>建议改用「边角优先」对冲策略。</span>`;
-    }else{
-      verdict=`<span style="color:#ff9">卡方值 ${chi.toFixed(2)} > 5.99，分布偏离均匀(但非偏角)。可继续观察。</span>`;
-    }
+  if(n===0){
+    listEl.innerHTML='还没有记录。挖完一盘会自动记下锤数，或上面手动补录。';
+    statEl.innerHTML='';
+    return;
   }
-  st.innerHTML=`已记 <b>${n}</b> 盘。<br>${rows}<br><br>${verdict}`;
+  // 列表(带盘号)
+  listEl.innerHTML=recData.map((h,i)=>`<span style="display:inline-block;margin:2px 8px 2px 0;">第${i+1}盘:<b style="color:#ffd97a">${h}</b>锤</span>`).join('');
+  // 统计
+  const sum=recData.reduce((a,b)=>a+b,0);
+  const avg=sum/n;
+  const mn=Math.min(...recData),mx=Math.max(...recData);
+  statEl.innerHTML=`共 <b>${n}</b> 盘　总计 <b>${sum}</b> 锤　<span class="big">平均 ${avg.toFixed(2)} 锤/盘</span>　(最少${mn} / 最多${mx})`+
+    `<br><span style="color:#a89876;font-size:12px;">参考：理论最优期望 9.88 锤/盘${n>=10?`，你的实测${avg<9.88?'略低于':avg<10.5?'接近':'略高于'}理论值`:'（盘数越多越准）'}</span>`;
 }
 renderRec();
 </script>
